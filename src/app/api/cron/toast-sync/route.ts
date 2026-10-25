@@ -7,6 +7,7 @@ import {
   syncToastLaborDay,
   type LaborSyncResult,
 } from "@/lib/toast/labor";
+import { syncToastPrices } from "@/lib/toast/sync-prices";
 import {
   datesToSync,
   loadToastCredentials,
@@ -42,48 +43,62 @@ export async function GET(request: Request) {
     locationId: string;
     results: ToastSyncResult[];
     labor: LaborSyncResult[];
+    prices: { updated: number; mapped: number } | { error: string };
   }> = [];
   for (const connection of connections ?? []) {
     const results: ToastSyncResult[] = [];
     const labor: LaborSyncResult[] = [];
+    let prices: { updated: number; mapped: number } | { error: string } = {
+      error: "No Toast credentials.",
+    };
     const dates = datesToSync(connection.last_synced_date, today);
     const laborDates = datesToSync(
       await lastLaborDate(admin, connection.location_id),
       today,
     );
-    if (dates.length || laborDates.length) {
-      const credentials = await loadToastCredentials(
-        connection.location_id,
-        admin,
-      );
-      if (credentials) {
-        let session;
-        try {
-          session = await openToastSession(credentials, { admin });
-        } catch {
-          // syncToastDay logs the login failure.
-        }
-        for (const date of dates) {
-          const result = await syncToastDay(credentials, date, {
-            trigger: "schedule",
-            admin,
-            session,
-          });
-          results.push(result);
-          // Stop at the first failure so the next run retries from there.
-          if (result.status === "failed") break;
-        }
-        for (const date of laborDates) {
-          const result = await syncToastLaborDay(credentials, date, {
-            admin,
-            session,
-          });
-          labor.push(result);
-          if (!result.ok) break;
-        }
+    const credentials = await loadToastCredentials(
+      connection.location_id,
+      admin,
+    );
+    if (credentials) {
+      let session;
+      try {
+        session = await openToastSession(credentials, { admin });
+      } catch {
+        // syncToastDay logs the login failure.
+      }
+      try {
+        prices = await syncToastPrices(credentials, { admin, session });
+      } catch (error) {
+        prices = {
+          error: error instanceof Error ? error.message : "Price sync failed.",
+        };
+        console.error(
+          "Toast price sync failed",
+          connection.location_id,
+          prices.error,
+        );
+      }
+      for (const date of dates) {
+        const result = await syncToastDay(credentials, date, {
+          trigger: "schedule",
+          admin,
+          session,
+        });
+        results.push(result);
+        // Stop at the first failure so the next run retries from there.
+        if (result.status === "failed") break;
+      }
+      for (const date of laborDates) {
+        const result = await syncToastLaborDay(credentials, date, {
+          admin,
+          session,
+        });
+        labor.push(result);
+        if (!result.ok) break;
       }
     }
-    report.push({ locationId: connection.location_id, results, labor });
+    report.push({ locationId: connection.location_id, results, labor, prices });
   }
 
   return NextResponse.json({ today, report });
