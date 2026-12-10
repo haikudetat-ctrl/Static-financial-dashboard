@@ -1,4 +1,5 @@
 import { countOpenPriceChanges } from "@/lib/purchasing/price-changes";
+import { exactCount, type CountResult } from "@/lib/supabase/count";
 import { createClient } from "@/lib/supabase/server";
 
 const OPEN_IMPORT_STATUSES = [
@@ -37,8 +38,8 @@ export async function getAttentionQueues(
   locationId: string,
 ): Promise<AttentionQueue[]> {
   const supabase = await createClient();
-  const count = (query: PromiseLike<{ count: number | null }>) =>
-    Promise.resolve(query).then((result) => result.count ?? 0);
+  const count = (query: PromiseLike<CountResult>, what = "open items") =>
+    Promise.resolve(query).then((result) => exactCount(result, what));
 
   const [invoices, priceChanges, imports, counts, unmappedLines, catalog] =
     await Promise.all([
@@ -63,10 +64,11 @@ export async function getAttentionQueues(
           .in("status", ["draft", "in_progress", "counted"]),
       ),
       // The amount sums the first page of rows; the count is exact.
+      // Lines carry no organization of their own; scope through the invoice.
       supabase
         .from("invoice_lines")
-        .select("line_total", { count: "exact" })
-        .eq("organization_id", organizationId)
+        .select("line_total, invoices!inner(location_id)", { count: "exact" })
+        .eq("invoices.location_id", locationId)
         .is("inventory_item_id", null),
       count(
         supabase
@@ -80,7 +82,7 @@ export async function getAttentionQueues(
   return [
     {
       key: "invoices",
-      count: invoices.count ?? 0,
+      count: exactCount(invoices, "invoices waiting for approval"),
       amount: sumOf(invoices.data, "total_amount"),
     },
     { key: "priceChanges", count: priceChanges, amount: null },
@@ -88,7 +90,7 @@ export async function getAttentionQueues(
     { key: "counts", count: counts, amount: null },
     {
       key: "unmappedLines",
-      count: unmappedLines.count ?? 0,
+      count: exactCount(unmappedLines, "unmatched invoice lines"),
       amount: sumOf(unmappedLines.data, "line_total"),
     },
     { key: "catalog", count: catalog, amount: null },

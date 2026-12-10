@@ -191,7 +191,7 @@ select is(
     order by effective_at desc
     limit 1
   ),
-  0.0267::numeric,
+  0.0266666667::numeric,
   'receipt establishes base-unit weighted-average cost'
 );
 

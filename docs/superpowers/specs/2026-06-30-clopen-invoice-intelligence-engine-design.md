@@ -268,15 +268,15 @@ Supabase Postgres is the system of record. It provides relational constraints, R
 
 ### Worker Infrastructure Recommendation
 
-| Option | Strengths | Weaknesses | Recommendation |
-| --- | --- | --- | --- |
-| Supabase Edge Functions | Close to data, simple deploy, good for webhooks and short orchestration | Resource/time limits; poor fit for OCR-heavy and multi-step AI jobs | Use for ingestion/webhooks and lightweight queue triggers |
-| Trigger.dev v4 | TypeScript-native, long-running tasks, retries, queues, concurrency, observability, replay | Additional vendor and runtime | MVP and growth recommendation |
-| Docker Worker | Portable, full control, easy provider SDKs | Requires hosting, deploys, autoscaling, monitoring | Good growth fallback if Trigger.dev limits/cost become painful |
-| ECS/Fargate | Strong isolation, enterprise controls, autoscaling | Operationally heavier, AWS expertise | Enterprise recommendation |
-| EC2 | Maximum control and low steady-state cost | Highest operational burden | Avoid unless workloads become predictable and large |
-| Fly.io | Simple regional Docker deploys | More ops than Trigger.dev, less native workflow UI | Good for a custom worker in growth stage |
-| Railway | Fast setup | Less enterprise control | Prototype-only fallback |
+| Option                  | Strengths                                                                                  | Weaknesses                                                          | Recommendation                                                 |
+| ----------------------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------- | -------------------------------------------------------------- |
+| Supabase Edge Functions | Close to data, simple deploy, good for webhooks and short orchestration                    | Resource/time limits; poor fit for OCR-heavy and multi-step AI jobs | Use for ingestion/webhooks and lightweight queue triggers      |
+| Trigger.dev v4          | TypeScript-native, long-running tasks, retries, queues, concurrency, observability, replay | Additional vendor and runtime                                       | MVP and growth recommendation                                  |
+| Docker Worker           | Portable, full control, easy provider SDKs                                                 | Requires hosting, deploys, autoscaling, monitoring                  | Good growth fallback if Trigger.dev limits/cost become painful |
+| ECS/Fargate             | Strong isolation, enterprise controls, autoscaling                                         | Operationally heavier, AWS expertise                                | Enterprise recommendation                                      |
+| EC2                     | Maximum control and low steady-state cost                                                  | Highest operational burden                                          | Avoid unless workloads become predictable and large            |
+| Fly.io                  | Simple regional Docker deploys                                                             | More ops than Trigger.dev, less native workflow UI                  | Good for a custom worker in growth stage                       |
+| Railway                 | Fast setup                                                                                 | Less enterprise control                                             | Prototype-only fallback                                        |
 
 Recommended path:
 
@@ -514,4 +514,3 @@ Total MVP estimate: 5-8 focused engineering weeks for a robust first release. A 
 2. Should clean `95%+` invoices auto-post, or should MVP require manager batch approval even when no exceptions exist?
 3. Which OCR/LLM providers are acceptable for vendor invoice data under Clopen's privacy requirements?
 4. Should the first release support email forwarding, or should it launch with PDF upload only and add forwarding in Phase 2?
-
