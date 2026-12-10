@@ -100,7 +100,7 @@ select is(
     from pg_enum
     where enumtypid = to_regtype('public.price_alert_type')
   ),
-  'cost_increase,pack_size_changed,vendor_changed,unit_conversion_changed,duplicate_inventory_suspected',
+  'cost_increase,pack_size_changed,vendor_changed,unit_conversion_changed,duplicate_inventory_suspected,cost_decrease',
   'price alert types are defined'
 );
 

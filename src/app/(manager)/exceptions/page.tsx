@@ -6,6 +6,7 @@ import {
   getNegativeInventory,
   getPrimaryLocation,
 } from "@/lib/inventory/queries";
+import { exactCount } from "@/lib/supabase/count";
 import { createClient } from "@/lib/supabase/server";
 import { SectionNav } from "@/components/layout/section-nav";
 import { PageBody, PageHeader } from "@/components/ui";
@@ -67,13 +68,20 @@ export default async function ExceptionsPage() {
       : { count: 0 };
 
   // Unmapped invoice lines
-  const { count: unmappedLines } = context?.organizationId
-    ? await supabase
-        .from("invoice_lines")
-        .select("*", { count: "exact", head: true })
-        .eq("organization_id", context.organizationId)
-        .is("inventory_item_id", null)
-    : { count: 0 };
+  // Lines carry no organization of their own; scope through the invoice.
+  const unmappedLines = context?.organizationId
+    ? exactCount(
+        await supabase
+          .from("invoice_lines")
+          .select("id, invoices!inner(organization_id)", {
+            count: "exact",
+            head: true,
+          })
+          .eq("invoices.organization_id", context.organizationId)
+          .is("inventory_item_id", null),
+        "unmatched invoice lines",
+      )
+    : 0;
 
   // Catalog questions left open by the workbook import
   const { count: catalogReview } = context?.organizationId

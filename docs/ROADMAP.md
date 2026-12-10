@@ -61,14 +61,14 @@ The app computes what it expects each morning, inside the existing daily cron (n
 
 Then it escalates on a clock:
 
-| Day | Who                 | How                                                                                                |
-| --- | ------------------- | -------------------------------------------------------------------------------------------------- |
-| 0   | Operator            | Full-width banner on the staff home screen. Not dismissable. One button that goes to the fix.      |
-| 1   | Operator            | Text message with one link. Repeats daily while open.                                              |
-| 3   | You                 | Text and email: what is overdue, for how long, and the dollar exposure (sales since last invoice). |
-| 7   | Owner (if you want) | Included in the weekly scorecard below.                                                            |
+| Day | Who      | How                                                                                                |
+| --- | -------- | -------------------------------------------------------------------------------------------------- |
+| 0   | Operator | Full-width banner on the staff home screen. Not dismissable. One button that goes to the fix.      |
+| 1   | Operator | Text message with one link. Repeats daily while open.                                              |
+| 3   | You      | Text and email: what is overdue, for how long, and the dollar exposure (sales since last invoice). |
+| 7   | Owner    | Sees it on the in-app scorecard. No messages.                                                      |
 
-Weekly scorecard, Monday morning, to you and optionally the owner: days since last invoice, invoices this week vs a typical week, count on time or not, open review items, and last period's result. Four lines. This is the part that makes it hard to ignore, because it turns a private lapse into a visible number.
+Weekly scorecard, a page in the app refreshed Monday morning, open to you and the owner: days since last invoice, invoices this week vs a typical week, count on time or not, open review items, and last period's result. Four lines. This is the part that makes it hard to ignore, because it turns a private lapse into a visible number.
 
 Services: text through Twilio and email through Resend. Justification: both are accounts you already have, a text is the only channel a bar operator reliably sees mid-shift, and email alone is what is being ignored now. No new vendors.
 
@@ -81,7 +81,7 @@ Risk: nagging gets muted. Mitigations: one message a day at most, every message 
 ### 1.3 Invoice approval that does not throw
 
 - Null-safe pack size guard in `post_vendor_invoice` and `record_invoice_costs`. Unknown pack size becomes an inline prompt on the review screen and is remembered on the vendor item.
-- Date sanity: reject dates more than 60 days ahead or more than a year back. Fixes the two 2202 invoices from recurring.
+- Date sanity: reject dates more than 60 days ahead. Stops the two 2202 invoices from recurring. No lower bound beyond the existing year-2000 check: an old date only records prices and cannot overwrite a newer one, and a rolling cutoff would make the tests expire.
 - Store the match score that matching already implies (code 1.0, alias 0.9, name by token overlap). Lines at or above the threshold with a known pack size are pre-accepted; the rest are the review queue.
 - Landed cost: freight and fees allocated across lines by extended value. Tax expensed, not capitalized (assumption A4).
 - An invoice dated in a closed period posts stock and cost to the open period as a labeled prior-period adjustment (assumption A2).
@@ -158,7 +158,7 @@ Say so if any is wrong; otherwise I build to these.
 | A5  | Restatement covers open periods from the period start.                                                                                                                                              |
 | A6  | Blocking: missing count for an actual close, unapproved invoices dated in the period, negative on-hand. Everything else warns with a dollar figure.                                                 |
 | A7  | Exact vendor code match with a known pack size is pre-accepted; name matches wait for review.                                                                                                       |
-| A8  | Texts go to the operator's phone and yours. The owner gets the weekly scorecard only if you say so.                                                                                                 |
+| A8  | Texts go to the operator's phone and yours only. The weekly scorecard is a page in the app; the owner reads it there and gets no messages. (Confirmed Dec 10.)                                      |
 
 ## Risks
 

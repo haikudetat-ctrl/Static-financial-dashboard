@@ -38,17 +38,13 @@ it("limits writes to active menu recipes in the connected organization", async (
   } as unknown as ReturnType<typeof createAdminClient>;
   const session = {
     client: {
-      get: vi
-        .fn()
-        .mockResolvedValue({
-          menus: [
-            {
-              menuGroups: [
-                { menuItems: [{ guid: "a", name: "A", price: 16 }] },
-              ],
-            },
-          ],
-        }),
+      get: vi.fn().mockResolvedValue({
+        menus: [
+          {
+            menuGroups: [{ menuItems: [{ guid: "a", name: "A", price: 16 }] }],
+          },
+        ],
+      }),
     },
   } as unknown as ToastSession;
   const result = await syncToastPrices(
